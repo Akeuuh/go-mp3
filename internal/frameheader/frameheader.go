@@ -51,13 +51,17 @@ func (f FrameHeader) SamplingFrequency() consts.SamplingFrequency {
 }
 
 func (f FrameHeader) SamplingFrequencyValue() (int, error) {
+	shift := uint(f.LowSamplingFrequency())
+	if f.ID() == consts.Version2_5 {
+		shift = 2
+	}
 	switch f.SamplingFrequency() {
 	case 0:
-		return 44100 >> uint(f.LowSamplingFrequency()), nil
+		return 44100 >> shift, nil
 	case 1:
-		return 48000 >> uint(f.LowSamplingFrequency()), nil
+		return 48000 >> shift, nil
 	case 2:
-		return 32000 >> uint(f.LowSamplingFrequency()), nil
+		return 32000 >> shift, nil
 	}
 	return 0, errors.New("mp3: frame header has invalid sample frequency")
 }
@@ -120,6 +124,14 @@ func (f FrameHeader) LowSamplingFrequency() int {
 		return 0
 	}
 	return 1
+}
+
+// SfBandIndicesSet returns the first index into consts.SfBandIndices: 0 = MPEG-1, 1 = MPEG-2, 2 = MPEG-2.5
+func (f FrameHeader) SfBandIndicesSet() int {
+	if f.ID() == consts.Version2_5 {
+		return 2
+	}
+	return f.LowSamplingFrequency()
 }
 
 func (f FrameHeader) BytesPerFrame() int {
